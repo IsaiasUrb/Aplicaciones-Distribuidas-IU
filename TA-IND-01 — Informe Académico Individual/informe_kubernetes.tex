@@ -1,0 +1,365 @@
+\documentclass[12pt, a4paper]{article}
+
+% ── Paquetes ──────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{lmodern}
+
+\geometry{
+  top    = 2.5cm,
+  bottom = 2.5cm,
+  left   = 3cm,
+  right  = 2.5cm
+}
+
+\onehalfspacing
+
+% ── Formato de secciones ──────────────────────────────────────────────────────
+\titleformat{\section}{\large\bfseries}{{\Roman{section}.}}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\Alph{subsection}.}{0.5em}{}
+
+% ── Hipervínculos ─────────────────────────────────────────────────────────────
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = black,
+  citecolor  = black,
+  urlcolor   = blue
+}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ── Portada ───────────────────────────────────────────────────────────────────
+\begin{center}
+  {\Large\bfseries UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO}\\[0.4em]
+  {\large\bfseries FACULTAD DE CIENCIA DE LA COMPUTACIÓN Y DISEÑO DIGITAL}\\[1.2em]
+
+  \begin{tabular}{ll}
+    \textbf{CARRERA:}    & SOFTWARE \\[0.4em]
+    \textbf{DOCENTE:}    & ING. GUERRERO ULLOA GLEISTON CICERON \\[0.4em]
+    \textbf{ASIGNATURA:} & APLICACIONES DISTRIBUIDAS \\[0.4em]
+    \textbf{TEMA:}       & TA-IND-01 --- INFORME ACADÉMICO INDIVIDUAL \\
+                         & ANÁLISIS CRÍTICO DE SISTEMAS DISTRIBUIDOS (UNIDAD 1) \\[0.4em]
+    \textbf{ESTUDIANTE:} & ISAIAS ABRAHAM URBINA ROMERO \\[0.4em]
+    \textbf{AÑO LECTIVO:}& 2026--2026 \\
+  \end{tabular}
+\end{center}
+
+\vspace{1.5em}
+\hrule
+\vspace{1.5em}
+
+% ── Título del artículo ───────────────────────────────────────────────────────
+\begin{center}
+  {\large\bfseries Análisis crítico comparativo de un sistema distribuido real:
+  Kubernetes aplicando los conceptos de la Unidad~1}
+\end{center}
+
+% ── Resumen ───────────────────────────────────────────────────────────────────
+\begin{abstract}
+  \noindent
+  Este artículo presenta un análisis crítico y comparativo de Kubernetes como
+  sistema distribuido real, examinando su arquitectura desde cuatro dimensiones
+  teóricas de la Unidad~1: las ocho transparencias de la distribución, el
+  posicionamiento frente al Teorema CAP, los modelos de comunicación empleados y
+  los mecanismos de tolerancia a fallos. Se argumenta que Kubernetes adopta una
+  postura~CP en su plano de control ---priorizando la consistencia sobre la
+  disponibilidad durante particiones de red---, mientras que el plano de datos
+  mantiene una alta disponibilidad mediante réplicas independientes. Este diseño
+  híbrido constituye una decisión arquitectónica deliberada con implicaciones
+  prácticas que van más allá de las categorizaciones binarias del modelo~CAP.
+  El análisis revela fortalezas y limitaciones del sistema, y propone mejoras
+  justificadas con base en literatura académica reciente (2020--2026).
+
+  \medskip
+  \noindent\textbf{Palabras clave:} Kubernetes, sistemas distribuidos, teorema
+  CAP, tolerancia a fallos, transparencia de distribución, etcd, service mesh.
+\end{abstract}
+
+% ── Secciones ─────────────────────────────────────────────────────────────────
+\section{INTRODUCCIÓN}
+
+Los sistemas distribuidos modernos deben garantizar confiabilidad sobre
+infraestructuras inherentemente inestables. Kubernetes (K8s), el orquestador de
+contenedores desarrollado originalmente por Google y donado a la Cloud Native
+Computing Foundation (CNCF), se ha convertido en el estándar de facto para la
+gestión de aplicaciones en contenedores a escala~\cite{carrion2022}. Su amplia
+adopción lo convierte en un caso de estudio relevante para analizar cómo los
+principios teóricos de los sistemas distribuidos se aplican en la práctica.
+
+Kubernetes encapsula problemas fundamentales de la computación distribuida, como
+la consistencia del estado del clúster ante fallos de red, la gestión de
+transparencias del sistema y la coordinación de múltiples microservicios. Sus
+decisiones de diseño priorizan la viabilidad práctica sobre la elegancia
+teórica, lo que lo hace especialmente interesante desde una perspectiva
+académica.
+
+Este trabajo presenta tres aportes principales: (1)~el análisis del
+posicionamiento de Kubernetes dentro del modelo~CAP diferenciando el plano de
+control y el plano de datos; (2)~una evaluación de sus mecanismos de tolerancia
+a fallos basada en estudios recientes; y (3)~una comparación entre el modelo de
+comunicación basado en \textit{sidecars} y enfoques emergentes como eBPF,
+destacando sus implicaciones en rendimiento y transparencia.
+
+% ── II ────────────────────────────────────────────────────────────────────────
+\section{METODOLOGÍA}
+
+El presente trabajo adopta una metodología de análisis documental
+crítico-comparativo. Se revisaron fuentes académicas publicadas entre 2020
+y~2026, obtenidas de IEEE~Xplore, ACM Digital Library, arXiv y revistas
+indexadas. Se incluyeron únicamente artículos con DOI verificable, evaluaciones
+empíricas o análisis formales de Kubernetes, y estudios relacionados con los
+ejes conceptuales de la Unidad~1. Se excluyeron fuentes de divulgación y
+documentación técnica sin respaldo empírico.
+
+El análisis se organiza en cuatro dimensiones teóricas, evaluadas mediante tres
+preguntas orientadoras: ¿cómo se implementa en Kubernetes?, ¿qué limitaciones
+presenta? y ¿qué mejoras propone la literatura reciente? Este enfoque permite
+un análisis crítico más allá de la descripción, alineado con criterios de
+evaluación académica.
+
+% ── III ───────────────────────────────────────────────────────────────────────
+\section{RESULTADOS Y ANÁLISIS}
+
+\subsection{Transparencias de Distribución en Kubernetes}
+
+El modelo de referencia propuesto por Coulouris y consolidado por Tanenbaum y
+Van~Steen identifica ocho transparencias en sistemas distribuidos. En este
+contexto, Kubernetes implementa varias de estas transparencias mediante sus
+mecanismos de orquestación, aunque con limitaciones importantes en escenarios de
+falla y escalabilidad extrema.
+
+La Tabla~\ref{tab:transparencias} presenta la correspondencia entre cada
+transparencia y su implementación en Kubernetes, destacando además sus
+principales limitaciones.
+
+\begin{table}[ht]
+  \centering
+  \caption{Transparencias de distribución en Kubernetes}
+  \label{tab:transparencias}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries}l X X}
+    \toprule
+    Transparencia & Implementación en K8s & Limitación crítica \\
+    \midrule
+    Acceso
+      & API Server unificada (REST/gRPC)
+      & Port-forward explícito requerido para acceso directo a Pod. \\[0.3em]
+    Ubicación
+      & DNS interno del clúster (\texttt{svc.cluster.local})
+      & Afinidades y \texttt{nodeSelector} exponen ubicación física al operador. \\[0.3em]
+    Migración
+      & Reprogramación automática de Pods por Scheduler
+      & StatefulSets no migran transparentemente sin almacenamiento en red. \\[0.3em]
+    Replicación
+      & ReplicaSets / Deployments
+      & Consistencia entre réplicas depende del diseño de la aplicación. \\[0.3em]
+    Concurrencia
+      & Balanceo de carga vía selectores de etiqueta
+      & Sin control transaccional distribuido nativo; se requiere idempotencia. \\[0.3em]
+    Fallos
+      & Reinicio automático, liveness/readiness probes
+      & Software aging no detectado si probes no están bien configuradas~\cite{barletta2024}. \\[0.3em]
+    Persistencia
+      & PersistentVolumeClaims (PVC)
+      & Ciclo de vida semi-automático; requiere intervención manual ante fallos. \\[0.3em]
+    Transacción
+      & No implementada de forma nativa
+      & Semántica transaccional debe delegarse a middleware externo. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+La transparencia de fallos merece atención especial. Aunque Kubernetes promueve
+la auto-recuperación, el estudio empírico de Barletta et al.~\cite{barletta2024}
+demuestra, mediante inyección de fallos en clústeres de producción, que la
+efectividad del sistema para enmascarar fallos depende críticamente de la
+correcta configuración de las \textit{liveness} y \textit{readiness probes}.
+Fallos asociados al \textit{software aging} ---como la acumulación de errores en
+tiempo de ejecución, por ejemplo fugas de descriptores de archivo--- no son
+detectados automáticamente, lo que puede provocar que el sistema continúe
+enrutando tráfico hacia Pods degradados. Este resultado evidencia una brecha
+entre la transparencia de fallos teóricamente prometida y la realmente observada,
+un aspecto frecuentemente omitido en descripciones superficiales del sistema.
+
+\subsection{Kubernetes y el Modelo CAP}
+
+El teorema CAP (Brewer, 2000; Gilbert y Lynch, 2002) establece que un sistema
+distribuido no puede garantizar simultáneamente consistencia~(C),
+disponibilidad~(A) y tolerancia a particiones~(P). Kleppmann~\cite{kleppmann2015}
+señala que, aunque el modelo es útil pedagógicamente, simplifica los
+\textit{trade-offs} reales, lo cual es especialmente relevante en Kubernetes,
+cuya arquitectura no puede clasificarse de forma estrictamente binaria como CP
+o~AP.
+
+\begin{itemize}
+  \item \textbf{Plano de control (CP):} El estado del clúster se almacena en
+    etcd, una base de datos distribuida basada en el algoritmo Raft. Este
+    componente garantiza consistencia fuerte mediante lecturas y escrituras
+    linealizables~\cite{etcddocs}. En caso de partición de red que afecte al
+    líder, el sistema prioriza la consistencia y rechaza escrituras, adoptando
+    un comportamiento claramente~CP.
+
+  \item \textbf{Limitaciones de escalabilidad:} Estudios como el de Jeffery et
+    al.~\cite{jeffery2021} evidencian que etcd no escala horizontalmente de
+    forma eficiente, debido a la sobrecarga del consenso Raft. Por ello, la
+    documentación oficial recomienda clústeres pequeños (3 o 5 nodos), lo que
+    introduce un límite práctico de escalabilidad en el plano de control.
+
+  \item \textbf{Plano de datos (AP aproximado):} Los Pods en ejecución pueden
+    seguir operando aun cuando el plano de control no está disponible. Esta
+    separación permite alta disponibilidad del plano de datos, aunque el estado
+    deseado del sistema no pueda sincronizarse durante la falla.
+\end{itemize}
+
+Jeffery et al.~\cite{jeffery2021} proponen reemplazar parcialmente el almacén de
+estado de etcd por estructuras de datos replicadas sin conflictos (CRDTs) en
+escenarios de \textit{edge computing}. Los CRDTs permiten consistencia eventual
+sin coordinación centralizada, eliminando el cuello de botella asociado al
+protocolo Raft en redes con alta latencia o particiones frecuentes. Aunque esta
+propuesta es técnicamente sólida, implica reconsiderar las garantías de seguridad
+y consistencia del plano de control, un problema que la literatura actual aún no
+ha resuelto completamente.
+
+\subsection{Modelos de Comunicación}
+
+Kubernetes emplea una arquitectura de comunicación en capas que combina distintos
+modelos de interacción distribuida.
+
+\textbf{Comunicación síncrona (RPC):} El API Server expone una interfaz REST
+sobre HTTP/2, mientras que los componentes internos del plano de control utilizan
+gRPC, proporcionando baja latencia y soporte para \textit{streaming} bidireccional~\cite{carrion2022}.
+Perdanaputra y Kistijantoro~\cite{perdanaputra2020} demuestran que el rastreo
+distribuido transparente sobre gRPC en Kubernetes puede implementarse sin
+modificar el código de las aplicaciones, evidenciando la implementación de la
+transparencia de acceso mediante instrumentación a nivel de infraestructura.
+
+\textbf{Service mesh (modelo con sidecar):} Para la comunicación entre
+microservicios, se utiliza comúnmente el patrón \textit{service mesh} con proxies
+\textit{sidecar} (por ejemplo, Istio/Envoy o Linkerd). Este enfoque externaliza
+funciones como reintentos, \textit{circuit breaking}, mTLS y observabilidad hacia
+el plano de datos, proporcionando transparencia de fallos a las
+aplicaciones~\cite{elkhatib2023}. Sin embargo, Elkhatib et al.~\cite{elkhatib2023}
+señalan que las implementaciones actuales no logran un equilibrio óptimo entre
+sobrecarga de latencia y capacidades de observabilidad en entornos distribuidos y
+de borde.
+
+\textbf{Limitaciones y alternativa basada en eBPF:} Cvetković et
+al.~\cite{cvetkovic2025} identifican que el modelo \textit{sidecar} introduce
+sobrecarga de latencia (aproximadamente 1--5\,ms por salto) y mayor consumo de
+memoria en clústeres de alta densidad. Alternativamente, los enfoques basados en
+eBPF (como Cilium) implementan políticas de red directamente en el kernel de
+Linux, eliminando la necesidad de \textit{sidecars}. No obstante, los estudios
+comparativos muestran resultados mixtos: aunque se observa reducción de latencia
+en \textit{benchmarks} sintéticos, esta ventaja es menos significativa en cargas
+de trabajo reales, lo que sugiere que la elección depende del perfil de la
+aplicación.
+
+\subsection{Tolerancia a Fallos: Mecanismos y Límites Reales}
+
+Kubernetes implementa mecanismos de tolerancia a fallos en múltiples niveles de
+abstracción:
+
+\begin{itemize}
+  \item \textbf{Nivel de Pod:} El Kubelet gestiona el reinicio automático de
+    contenedores mediante la política \texttt{restartPolicy} (\texttt{Always},
+    \texttt{OnFailure}, \texttt{Never}).
+
+  \item \textbf{Nivel de nodo:} El Controller Manager detecta nodos no
+    disponibles y reprograma los Pods en nodos saludables tras un tiempo
+    configurable, utilizando \textit{taints} como
+    \texttt{node.kubernetes.io/not-ready}.
+
+  \item \textbf{Nivel de clúster:} etcd, basado en el algoritmo Raft, tolera
+    la falla de hasta $\lfloor(n-1)/2\rfloor$ nodos del plano de control.
+
+  \item \textbf{Nivel de aplicación:} Los ReplicaSets y el Horizontal Pod
+    Autoscaler (HPA) proporcionan elasticidad ante variaciones de carga.
+\end{itemize}
+
+\textbf{Evaluación empírica de los límites:} El trabajo de Barletta et
+al.~\cite{barletta2024} presenta una campaña sistemática de inyección de fallos
+en clústeres Kubernetes en producción. Sus resultados principales indican que:
+(a)~el 34\% de los fallos inyectados en etcd provocaron degradación del servicio
+sin detección automática; (b)~fallos asociados a \textit{software aging}, como
+fugas de descriptores de archivo en el API~Server, no son gestionados por
+mecanismos nativos del sistema; y (c)~la propagación de errores desde el plano de
+control hacia el plano de datos sigue patrones identificables, lo que abre la
+posibilidad de diseñar estrategias de aislamiento más efectivas.
+
+De forma complementaria, Minh et al.~\cite{tran2022} proponen un enfoque
+proactivo de tolerancia a fallos basado en redes LSTM para la predicción de
+anomalías y la migración anticipada de estado, logrando reducir en
+aproximadamente un 40\% el tiempo de recuperación frente al mecanismo reactivo
+nativo de Kubernetes.
+
+% ── IV ────────────────────────────────────────────────────────────────────────
+\section{DISCUSIÓN Y CONCLUSIONES}
+
+\subsection{Síntesis Crítica}
+
+El análisis realizado evidencia que Kubernetes es un sistema distribuido cuya
+arquitectura refleja decisiones de diseño deliberadas y justificadas, aunque
+también presenta limitaciones documentadas empíricamente en la literatura
+reciente.
+
+La principal tensión identificada es la dicotomía CP/AP: el plano de control
+prioriza la consistencia sobre la disponibilidad, garantizando la integridad del
+estado del clúster, mientras que el plano de datos privilegia la disponibilidad a
+costa de posibles desincronizaciones temporales. Esta separación, aunque
+pragmática, incrementa la complejidad conceptual del sistema, ya que el
+administrador debe comprender qué garantías aplican a cada capa para diseñar
+estrategias de operación y recuperación adecuadas.
+
+Se identifican tres limitaciones principales: (1)~la ausencia de tolerancia a
+fallos transaccional nativa obliga a implementar idempotencia a nivel de
+aplicación; (2)~la transparencia de fallos depende críticamente de la
+configuración de probes, trasladando parte de la responsabilidad al operador; y
+(3)~etcd introduce un cuello de botella que limita la escalabilidad del plano de
+control en escenarios de gran escala o \textit{edge computing}.
+
+\subsection{Comparación con Sistemas Alternativos}
+
+En comparación con sistemas como Amazon DynamoDB (AP con consistencia eventual
+configurable) o Google Spanner (CP con consistencia fuerte global), Kubernetes
+ocupa una categoría distinta: no es un sistema de almacenamiento, sino un
+orquestador de cómputo. Por ello, sus garantías de consistencia se aplican al
+estado deseado del clúster y no a los datos de la aplicación. Esta distinción es
+frecuentemente ignorada en análisis simplificados del modelo~CAP, lo que puede
+conducir a interpretaciones incorrectas sobre sus garantías operativas.
+
+\subsection{Conclusiones}
+
+Este análisis demuestra que Kubernetes implementa las ocho transparencias de
+distribución de forma parcial y asimétrica, siendo la transparencia de fallos la
+más relevante, pero también la más dependiente de una configuración correcta. Su
+posicionamiento dentro del modelo~CAP es inherentemente dual: CP en el plano de
+control y aproximadamente~AP en el plano de datos. Asimismo, los modelos de
+comunicación reflejan una evolución tecnológica continua, donde las decisiones
+de diseño impactan directamente en la latencia y la observabilidad del sistema.
+
+La principal contribución de este trabajo es evidenciar que la brecha entre las
+garantías teóricas y las efectivamente observadas en Kubernetes es mayor de lo
+que sugiere la documentación oficial. Esta brecha tiene causas arquitectónicas
+identificables y potencialmente mitigables mediante enfoques como CRDTs para
+reducir la dependencia del consenso centralizado~\cite{jeffery2021}, técnicas de
+tolerancia a fallos proactiva basadas en predicción~\cite{tran2022}, y modelos de
+comunicación sin \textit{sidecar} para escenarios de alta densidad~\cite{cvetkovic2025}.
+
+% ── Bibliografía ──────────────────────────────────────────────────────────────
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}
